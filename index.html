@@ -1,0 +1,57 @@
+</div>`;
+ });
+ if(!D.p.length)h+='<p>Aún no hay productos. Agrega el primero arriba.</p>';
+ return h;
+}
+function saveProd(){
+ const name=document.getElementById('n').value.trim();
+ if(!name){alert('Escribe un nombre');return}
+ const o={name,cost:$(document.getElementById('c').value),price:$(document.getElementById('v').value),stock:$(document.getElementById('s').value),min:$(document.getElementById('mi').value)};
+ if(editId){Object.assign(D.p.find(x=>x.id==editId),o)}
+ else{o.id=Date.now();D.p.push(o)}
+ editId=null;save();render();
+}
+function delProd(id){
+ if(confirm('¿Borrar este producto?')){D.p=D.p.filter(x=>x.id!=id);save();render()}
+}
+function viewMov(){
+ if(!D.p.length)return '<p>Primero agrega productos.</p>';
+ let h=`<div class="card"><b>Registrar movimiento</b><br>
+ <select id="mp">${D.p.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+ <select id="mt"><option value="in">Entrada (compra)</option><option value="out">Salida (venta)</option></select>
+ <input id="mq" type="number" placeholder="Cantidad">
+ <button class="btn green" onclick="addMov()">Registrar</button></div><b>Historial</b>`;
+ D.m.slice().reverse().slice(0,50).forEach(m=>{
+  h+=`<div class="card"><div class="row"><span>${m.type=='in'?'⬆️ Entrada':'⬇️ Salida'} · ${m.name} x${m.qty}</span><small>${new Date(m.date).toLocaleDateString()}</small></div></div>`;
+ });
+ return h;
+}
+function addMov(){
+ const p=D.p.find(x=>x.id==document.getElementById('mp').value);
+ const type=document.getElementById('mt').value;
+ const qty=$(document.getElementById('mq').value);
+ if(qty<=0){alert('Cantidad inválida');return}
+ if(type=='out'&&qty>p.stock){alert('No hay suficiente stock');return}
+ p.stock+=type=='in'?qty:-qty;
+ D.m.push({type,qty,name:p.name,cost:p.cost,price:p.price,date:Date.now()});
+ save();render();
+}
+function viewRes(){
+ let value=0,sales=0,profit=0,spent=0;
+ D.p.forEach(p=>value+=p.stock*p.cost);
+ D.m.forEach(m=>{
+  if(m.type=='out'){sales+=m.qty*m.price;profit+=m.qty*(m.price-m.cost)}
+  else spent+=m.qty*m.cost;
+ });
+ const low=D.p.filter(p=>p.stock<=p.min);
+ return `<div class="card">Valor del inventario<div class="big">${money(value)}</div></div>
+ <div class="card">Ventas totales<div class="big">${money(sales)}</div></div>
+ <div class="card">Ganancia total<div class="big">${money(profit)}</div></div>
+ <div class="card">Total invertido en compras<div class="big">${money(spent)}</div></div>
+ <div class="card"><b>Stock bajo</b><br>${low.length?low.map(p=>`<span class="low">⚠️ ${p.name}: quedan ${p.stock}</span>`).join('<br>'):'Todo en orden ✅'}</div>`;
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+render();
+</script>
+</body>
+</html>
