@@ -1,4 +1,67 @@
-</div>`;
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1565c0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Inventario</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f4f7;color:#222}
+header{background:#1565c0;color:#fff;padding:14px;font-size:20px;font-weight:bold}
+nav{display:flex;background:#fff;position:sticky;top:0;box-shadow:0 1px 4px #0003}
+nav button{flex:1;padding:12px 4px;border:0;background:none;font-size:14px}
+nav button.on{border-bottom:3px solid #1565c0;color:#1565c0;font-weight:bold}
+main{padding:12px;max-width:700px;margin:auto}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
+input,select{width:100%;padding:10px;margin:4px 0 10px;border:1px solid #bbb;border-radius:6px;font-size:16px}
+button.btn{background:#1565c0;color:#fff;border:0;border-radius:6px;padding:10px 14px;font-size:15px;margin:2px}
+button.red{background:#c62828}
+button.green{background:#2e7d32}
+.low{color:#c62828;font-weight:bold}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.big{font-size:22px;font-weight:bold}
+</style>
+</head>
+<body>
+<header>📦 Mi Inventario</header>
+<nav>
+<button id="t0" onclick="tab(0)">Productos</button>
+<button id="t1" onclick="tab(1)">Movimientos</button>
+<button id="t2" onclick="tab(2)">Resumen</button>
+</nav>
+<main id="app"></main>
+<script>
+let D=JSON.parse(localStorage.getItem('inv')||'{"p":[],"m":[]}');
+let cur=0,editId=null;
+function save(){localStorage.setItem('inv',JSON.stringify(D))}
+function $(n){return Number(n)||0}
+function money(n){return '$'+n.toFixed(2)}
+function tab(n){cur=n;editId=null;render()}
+function render(){
+ for(let i=0;i<3;i++)document.getElementById('t'+i).className=i==cur?'on':'';
+ const a=document.getElementById('app');
+ if(cur==0)a.innerHTML=viewProd();
+ if(cur==1)a.innerHTML=viewMov();
+ if(cur==2)a.innerHTML=viewRes();
+}
+function viewProd(){
+ const e=D.p.find(x=>x.id==editId)||{name:'',cost:'',price:'',stock:'',min:''};
+ let h=`<div class="card"><b>${editId?'Editar producto':'Nuevo producto'}</b><br>
+ <input id="n" placeholder="Nombre" value="${e.name}">
+ <input id="c" type="number" placeholder="Precio de compra" value="${e.cost}">
+ <input id="v" type="number" placeholder="Precio de venta" value="${e.price}">
+ <input id="s" type="number" placeholder="Stock actual" value="${e.stock}">
+ <input id="mi" type="number" placeholder="Stock mínimo (alerta)" value="${e.min}">
+ <button class="btn green" onclick="saveProd()">Guardar</button>
+ ${editId?'<button class="btn" onclick="tab(0)">Cancelar</button>':''}</div>`;
+ D.p.forEach(p=>{
+  h+=`<div class="card"><div class="row"><b>${p.name}</b><span class="${p.stock<=p.min?'low':''}">Stock: ${p.stock}${p.stock<=p.min?' ⚠️':''}</span></div>
+  Compra ${money(p.cost)} · Venta ${money(p.price)}<br>
+  <button class="btn" onclick="editId=${p.id};render();scrollTo(0,0)">Editar</button>
+  <button class="btn red" onclick="delProd(${p.id})">Borrar</button></div>`;
  });
  if(!D.p.length)h+='<p>Aún no hay productos. Agrega el primero arriba.</p>';
  return h;
